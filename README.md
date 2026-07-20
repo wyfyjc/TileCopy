@@ -1,7 +1,5 @@
 # Tile Copy
 
-A bulk-editing plugin for Godot 4.7 `TileSetAtlasSource`.
-
 ## Installation
 
 Place `addons/tile_copy` in your project, then enable **Tile Copy & Terrain** under **Project > Project Settings > Plugins**.

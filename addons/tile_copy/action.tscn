@@ -33,6 +33,9 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Setting"
 
+[node name="HSeparator" type="HSeparator" parent="." unique_id=1745403431]
+layout_mode = 2
+
 [node name="TerrainActions" type="HBoxContainer" parent="." unique_id=1040925416]
 layout_mode = 2
 
@@ -66,5 +69,8 @@ text = "To"
 [node name="TargetTerrainInput" type="SpinBox" parent="TerrainActions/TargetTerrain" unique_id=1229780878]
 layout_mode = 2
 size_flags_horizontal = 3
+
+[node name="HSeparator2" type="HSeparator" parent="." unique_id=278640121]
+layout_mode = 2
 
 [connection signal="resized" from="PrimaryActions/CopyButton" to="TerrainActions/ChangeTerrainButton" method="_on_copy_button_resized" flags=18]
