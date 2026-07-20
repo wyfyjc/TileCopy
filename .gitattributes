@@ -1,0 +1,9 @@
+# Normalize line endings
+* text=auto eol=lf
+
+# Only export tile_copy plugin
+/** export-ignore
+
+/addons !export-ignore
+/addons/tile_copy !export-ignore
+/addons/tile_copy/** !export-ignore
