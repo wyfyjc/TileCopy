@@ -3,9 +3,11 @@
 [sub_resource type="GDScript" id="GDScript_gv1iu"]
 script/source = "@tool
 extends Button
+@onready var source_terrain_input: SpinBox = $\"../SourceTerrain/SourceTerrainInput\"
+@onready var target_terrain_input: SpinBox = $\"../TargetTerrain/TargetTerrainInput\"
 
-func _on_copy_button_resized(source: Control) -> void:
-	custom_minimum_size = source.size
+func update_disabled(value: float) -> void:
+	disabled = source_terrain_input.value == target_terrain_input.value
 "
 
 [node name="Action" type="VBoxContainer" unique_id=1295703565]
@@ -21,25 +23,28 @@ layout_mode = 2
 [node name="CopyButton" type="Button" parent="PrimaryActions" unique_id=1353220370]
 layout_mode = 2
 size_flags_horizontal = 3
+disabled = true
 text = "Copy"
 
 [node name="PasteButton" type="Button" parent="PrimaryActions" unique_id=737356899]
 layout_mode = 2
 size_flags_horizontal = 3
+disabled = true
 text = "Paste"
 
 [node name="SettingButton" type="Button" parent="PrimaryActions" unique_id=568467120]
 layout_mode = 2
 size_flags_horizontal = 3
+disabled = true
 text = "Setting"
 
 [node name="TerrainActions" type="HBoxContainer" parent="." unique_id=1040925416]
 layout_mode = 2
 
 [node name="ChangeTerrainButton" type="Button" parent="TerrainActions" unique_id=2045798152]
-custom_minimum_size = Vector2(381, 31)
 layout_mode = 2
 size_flags_horizontal = 3
+disabled = true
 text = "Change Terrain"
 script = SubResource("GDScript_gv1iu")
 
@@ -67,4 +72,5 @@ text = "To"
 layout_mode = 2
 size_flags_horizontal = 3
 
-[connection signal="resized" from="PrimaryActions/CopyButton" to="TerrainActions/ChangeTerrainButton" method="_on_copy_button_resized" flags=18]
+[connection signal="value_changed" from="TerrainActions/SourceTerrain/SourceTerrainInput" to="TerrainActions/ChangeTerrainButton" method="update_disabled"]
+[connection signal="value_changed" from="TerrainActions/TargetTerrain/TargetTerrainInput" to="TerrainActions/ChangeTerrainButton" method="update_disabled"]

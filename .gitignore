@@ -1,18 +1,9 @@
 # Godot generated files
 .godot/
 
-# Godot addons
-addons/
-
-# Android build files
-android/
-
 # Agent configuration files
 .agents/
 *AGENTS*
-
-# Editor configuration
-.editorconfig
 
 # Archives
 *.7z

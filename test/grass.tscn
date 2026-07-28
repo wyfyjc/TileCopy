@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://qh5xf7qp5dk"]
+
+[ext_resource type="TileSet" uid="uid://ctco7p3fm6384" path="res://test/grass.tres" id="1_tileset"]
+
+[node name="Grass" type="TileMapLayer" unique_id=581355483]
+tile_set = ExtResource("1_tileset")

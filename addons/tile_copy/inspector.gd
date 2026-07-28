@@ -5,14 +5,22 @@ const ActionButtonScene = preload("uid://cxasq8wcxx21c")
 const SettingsPopupScene = preload("uid://dyyawj2ata8gu")
 
 var action_button: VBoxContainer
+var copy_button: Button
+var paste_button: Button
+var setting_button: Button
 var settings_popup: AcceptDialog
+var tree_box: HBoxContainer
+var tile_panel: Control
+
 var base_control: Control
 var tileset_editor: Node
 var atlas_source_editor: Node
 var atlas_source_proxy: Object
 var atlas_source: TileSetAtlasSource
+var copied_atlas_source: TileSetAtlasSource
+
+var selected_tiles: Array[TileData]
 var copied_tiles: Dictionary[Vector2i, TileData]
-var copied_tiles_version: int = 0
 var copied_property_filters: Dictionary
 
 func get_current_atlas_source() -> TileSetAtlasSource:
@@ -27,48 +35,46 @@ func _can_handle(object: Object) -> bool:
 func _parse_begin(object: Object) -> void:
 	base_control = EditorInterface.get_base_control()
 	action_button = ActionButtonScene.instantiate(); add_custom_control(action_button)
-	var copy_button: Button = action_button.find_child("CopyButton", true, false)
-	var paste_button: Button = action_button.find_child("PasteButton", true, false)
-	var setting_button: Button = action_button.find_child("SettingButton", true, false)
+	copy_button = action_button.find_child("CopyButton", true, false); copy_button.pressed.connect(copy_tiles)
+	paste_button = action_button.find_child("PasteButton", true, false); paste_button.pressed.connect(paste_tiles)
+	setting_button = action_button.find_child("SettingButton", true, false); setting_button.pressed.connect(open_setting)
+
+	selected_tiles = Tool.get_selected_tiles(object); atlas_source = get_current_atlas_source()
+	copy_button.disabled = selected_tiles == copied_tiles.values(); paste_button.disabled = copied_tiles.is_empty(); setting_button.disabled = copied_tiles.is_empty()
+	if not settings_popup:
+		settings_popup = SettingsPopupScene.instantiate()
+		tree_box = settings_popup.find_child("TreeBox"); tile_panel = settings_popup.find_child("TilePanel")
+		settings_popup.confirmed.connect(apply_setting)
+
 	var change_terrain_button: Button = action_button.find_child("ChangeTerrainButton", true, false)
 	var source_terrain_input: SpinBox = action_button.find_child("SourceTerrainInput", true, false)
 	var target_terrain_input: SpinBox = action_button.find_child("TargetTerrainInput", true, false)
-	copy_button.pressed.connect(_on_copy.bind(object))
-	paste_button.pressed.connect(_on_paste.bind(object))
-	setting_button.pressed.connect(_on_setting)
-	if settings_popup == null:
-		settings_popup = SettingsPopupScene.instantiate()
-		settings_popup.confirmed.connect(_on_setting_confirmed)
-	change_terrain_button.pressed.connect(_on_change_terrain.bind(object, source_terrain_input, target_terrain_input))
+	change_terrain_button.pressed.connect(change_terrain.bind(source_terrain_input, target_terrain_input))
 
-func _on_copy(atlas_tile_proxy: Object) -> void:
-	var selected_tiles: Array[TileData] = Tool.get_selected_tiles(atlas_tile_proxy)
-	if copied_tiles.is_empty() == false and selected_tiles == copied_tiles.values(): return
-	atlas_source = get_current_atlas_source()
+func copy_tiles() -> void:
 	copied_tiles = Tool.get_copied_tiles(selected_tiles, atlas_source)
-	copied_tiles_version += 1
+	copied_atlas_source = atlas_source
+	copy_button.disabled = true; paste_button.disabled = copied_tiles.is_empty(); setting_button.disabled = copied_tiles.is_empty()
 	copied_property_filters.clear()
-	settings_popup.call("update_copied_tiles", copied_tiles, copied_tiles_version)
+	var coords_keys: Array[Vector2i] = copied_tiles.keys().duplicate(true)
+	coords_keys.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.x < b.x if a.y == b.y else a.y < b.y)
+	var sort_copied_tiles: Dictionary[Vector2i, TileData]
+	for coords: Vector2i in coords_keys: sort_copied_tiles.set(coords, copied_tiles.get(coords))
+	copied_tiles = sort_copied_tiles
 
-func _on_paste(atlas_tile_proxy: Object) -> void:
-	if copied_tiles.is_empty(): return
-	atlas_source = get_current_atlas_source()
-	var selected_tiles: Array[TileData] = Tool.get_selected_tiles(atlas_tile_proxy)
+func paste_tiles() -> void:
 	var paste_tiles: Dictionary[Vector2i, TileData] = Tool.get_copied_tiles(selected_tiles, atlas_source)
 	Tool.paste_tile_data_properties(copied_tiles, paste_tiles, copied_property_filters)
 
-func _on_change_terrain(atlas_tile_proxy: Object, source_terrain_input: SpinBox, target_terrain_input: SpinBox) -> void:
-	var selected_tiles: Array[TileData] = Tool.get_selected_tiles(atlas_tile_proxy)
-	var source_terrain: int = source_terrain_input.value
-	var target_terrain: int = target_terrain_input.value
+func change_terrain(source_terrain_input: SpinBox, target_terrain_input: SpinBox) -> void:
+	var source_terrain: int = source_terrain_input.value; var target_terrain: int = target_terrain_input.value
 	Tool.change_terrain(selected_tiles, source_terrain, target_terrain)
 
-func _on_setting():
-	if copied_tiles.is_empty(): return
-	settings_popup.call("update_copied_tiles", copied_tiles, copied_tiles_version)
-	if settings_popup.get_parent() == null: EditorInterface.popup_dialog_centered(settings_popup, Vector2i(1500, 800))
-	else: settings_popup.popup_centered(Vector2i(1500, 800))
+func open_setting() -> void:
+	settings_popup.show() if settings_popup.get_parent() else EditorInterface.popup_dialog(settings_popup)
+	tree_box.update_copied_tiles(copied_tiles)
+	tile_panel.set("atlas_source", copied_atlas_source); tile_panel.update_copied_tiles(copied_tiles)
 
-func _on_setting_confirmed() -> void:
-	var selected_properties: Dictionary = settings_popup.call("get_selected_properties")
-	copied_property_filters = selected_properties
+func apply_setting() -> void:
+	var enabled_coords: Dictionary[Vector2i, bool] = tile_panel.get_enabled_coords()
+	copied_property_filters = tree_box.get_selected_properties(enabled_coords)
